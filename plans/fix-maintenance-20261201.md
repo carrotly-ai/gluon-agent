@@ -35,3 +35,7 @@
 | [#191](https://github.com/carrotly-ai/gluon-agent/pull/191) | Conflicting virtualenv update would replace main's newer 21.15.6 with 21.14.13. |
 | [#190](https://github.com/carrotly-ai/gluon-agent/pull/190) | Conflicting draft carries an earlier container refresh. The latest hosted scan shows no GitHub CLI high or critical results. [Issue #189](https://github.com/carrotly-ai/gluon-agent/issues/189) remains open for full image qualification. |
 | [#188](https://github.com/carrotly-ai/gluon-agent/pull/188) | Multidict 7 changes the supported major and had historical audit failures. The current 6.9.1 graph audited clean. |
+
+## Follow-up · 2026-12-04
+
+- After merging `main` at `12735b6`, the web npm audit failed on [GHSA-6jpm-p5cq-9q44](https://github.com/advisories/GHSA-6jpm-p5cq-9q44), which affects the transitive Terser 5.0.0 through 5.51.2 used by the PWA build. A `terser` override at `^5.51.4` resolves both lockfiles to 5.51.4. The npm and Bun audits, Biome, 34 Vitest tests, and the production build passed.

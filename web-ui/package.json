@@ -59,6 +59,7 @@
     "serialize-javascript": "^7.1.4",
     "fast-uri": "^3.1.9",
     "@babel/plugin-transform-modules-systemjs": "^7.29.4",
-    "glob": "^14.0.6"
+    "glob": "^14.0.6",
+    "terser": "^5.51.4"
   }
 }
