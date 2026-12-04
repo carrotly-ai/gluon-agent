@@ -44,6 +44,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     bash \
     build-essential \
     gnupg \
+    libzstd1 \
     unzip \
     openssh-client \
     bubblewrap \
@@ -129,7 +130,7 @@ WORKDIR /app
 RUN pip install --no-cache-dir --upgrade pip setuptools wheel
 
 # Layer 7b: Patch vulnerable dependencies bundled with Node 24's npm (same major)
-RUN npm install -g npm@11.21.1
+RUN npm install -g npm@11.21.3
 
 # Keep Vercel's reviewed transitive patches isolated from other global tools.
 # Preserve both CLI aliases and all builders/platform optional dependencies.
