@@ -4,7 +4,7 @@
   "private": true,
   "description": "Private locked Vercel CLI installation for the Gluon runtime image.",
   "dependencies": {
-    "vercel": "68.9.0"
+    "vercel": "69.0.0"
   },
   "overrides": {
     "vercel": {
