@@ -10,14 +10,7 @@ export interface RouteFilter {
 
 // Valid tabs for RunDetailDialog
 export type RunDetailTab =
-  | 'messages'
-  | 'output'
-  | 'errors'
-  | 'history'
-  | 'commits'
-  | 'files'
-  | 'attachments'
-  | 'health'
+  'messages' | 'output' | 'errors' | 'history' | 'commits' | 'files' | 'attachments' | 'health'
 
 // Valid tabs for SettingsPage. `account` was added in the IA restructure —
 // it owns Connected Accounts, Change Password, Profile. Sits between
