@@ -47,14 +47,7 @@ function applyGitStatusToProject(project: Project, status: GitStatusInfo): Proje
 }
 
 type SyncState =
-  | 'synced'
-  | 'pull'
-  | 'push'
-  | 'commit+push'
-  | 'diverged'
-  | 'conflict'
-  | 'no-remote'
-  | 'not-git'
+  'synced' | 'pull' | 'push' | 'commit+push' | 'diverged' | 'conflict' | 'no-remote' | 'not-git'
 
 function getSyncState(project: Project): SyncState {
   // Check if it's a git repo

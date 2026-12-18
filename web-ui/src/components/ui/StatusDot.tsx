@@ -10,13 +10,7 @@ import { cn } from '@/lib/utils'
  * MergeQueuePage, ListViewPage. Use this component instead of reinventing.
  */
 export type StatusState =
-  | 'pending'
-  | 'running'
-  | 'completed'
-  | 'review'
-  | 'failed'
-  | 'cancelled'
-  | 'recovering'
+  'pending' | 'running' | 'completed' | 'review' | 'failed' | 'cancelled' | 'recovering'
 
 export interface StatusDotProps {
   state: StatusState

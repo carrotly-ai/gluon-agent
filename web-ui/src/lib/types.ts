@@ -411,12 +411,7 @@ export interface ActivityEvent {
 // ========== Work Queue Types ==========
 
 export type WorkQueueStatus =
-  | 'pending'
-  | 'claimed'
-  | 'running'
-  | 'completed'
-  | 'failed'
-  | 'cancelled'
+  'pending' | 'claimed' | 'running' | 'completed' | 'failed' | 'cancelled'
 
 export interface WorkQueueItem {
   id: string
@@ -435,13 +430,7 @@ export interface WorkQueueItem {
 // ========== Merge Queue Types ==========
 
 export type MergeQueueStatus =
-  | 'pending'
-  | 'testing'
-  | 'merging'
-  | 'merged'
-  | 'conflict'
-  | 'failed'
-  | 'cancelled'
+  'pending' | 'testing' | 'merging' | 'merged' | 'conflict' | 'failed' | 'cancelled'
 
 export interface MergeQueueEntry {
   id: string
@@ -462,12 +451,7 @@ export interface MergeQueueEntry {
 // ========== Witness Types ==========
 
 export type HealthClassification =
-  | 'healthy'
-  | 'slow'
-  | 'stuck'
-  | 'looping'
-  | 'needs_context_reset'
-  | 'zombie'
+  'healthy' | 'slow' | 'stuck' | 'looping' | 'needs_context_reset' | 'zombie'
 
 export type RecoveryAction = 'none' | 'nudge' | 'escalate' | 'restart'
 
