@@ -99,7 +99,7 @@ summary:focus-visible {
 /* Light mode: the dark "paper" colour as outline reads as a confident hairline
    without the glow effect that pure black would have. */
 html.light
-:where(button, a, [role="button"], [role="link"], [role="menuitem"], [tabindex]):focus-visible,
+  :where(button, a, [role="button"], [role="link"], [role="menuitem"], [tabindex]):focus-visible,
 html.light input:focus-visible,
 html.light textarea:focus-visible,
 html.light select:focus-visible,

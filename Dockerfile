@@ -34,7 +34,7 @@ RUN set -a && . /tmp/version.env && set +a && cd web-ui && bun run build
 RUN cp /tmp/version.env /app/version.env
 
 # ========== Stage 2: Python runtime ==========
-FROM python:3.12-slim-trixie@sha256:2259debdc6af85626058a15a7bf44ad6a68b8c98c9ae82a02cf5cdb92f096d47
+FROM python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
 # Layer 1: System dependencies (rarely change - cached for weeks)
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -44,6 +44,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     bash \
     build-essential \
     gnupg \
+    libzstd1 \
     unzip \
     openssh-client \
     bubblewrap \
@@ -129,7 +130,7 @@ WORKDIR /app
 RUN pip install --no-cache-dir --upgrade pip setuptools wheel
 
 # Layer 7b: Patch vulnerable dependencies bundled with Node 24's npm (same major)
-RUN npm install -g npm@11.21.1
+RUN npm install -g npm@11.21.3
 
 # Keep Vercel's reviewed transitive patches isolated from other global tools.
 # Preserve both CLI aliases and all builders/platform optional dependencies.

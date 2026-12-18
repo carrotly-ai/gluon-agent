@@ -26,3 +26,10 @@ The remaining 201 OS records (3 critical and 198 high) have zero nonempty Trivy 
 ## Final handoff
 
 Draft PR: https://github.com/carrotly-ai/gluon-agent/pull/190. The final graph passes the complete required offline PR baseline locally: 568 backend tests, Ruff, frozen web install, Biome check with one existing warning, 34 web tests, TypeScript/production build, and full application lock audits. The independent Vercel tooling graph retains one unpatched braces advisory affecting 21 npm package nodes. System CA and certifi trust probes pass. The full image release gate remains honestly blocked at 3 critical and 203 high records; no image publication or deployment occurred. Only plan documentation changed after the tested source commit; exact tree/head and one hosted checkpoint are recorded in the external result.
+
+## December 18 refresh
+
+- [x] Checked Hadron ownership: its completed default-branch probes remain blocked; no active repair is duplicated.
+- [x] Merge current main without rewriting history; retain its newer certifi lock instead of the obsolete certifi update.
+- [x] Refresh Python 3.12/Trixie to live index digest 5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 (Python 3.12.16); preserve the author's GitHub CLI pin.
+- [ ] Qualify the refreshed container against the unchanged release gate; keep the PR a draft.
