@@ -11,3 +11,7 @@ Acceptance: preserve the author's Python image update, synchronize with current 
 - [ ] Check the pushed head's hosted Python 3.12 baseline; it does not establish Python 3.15 compatibility.
 
 Proposal for MC: defer this Python 3.15 runtime upgrade until the native dependency graph supports it; qualify the supported Python 3.12 digest refresh in draft PR 190 separately. No PR was closed or replaced.
+
+## Native compatibility investigation
+
+Targeted watchfiles 1.3.0, rpds-py 2026.9.1 and uvloop 0.24.0 candidate lock updates allow Python 3.15 installation, but the complete baseline then fails collection: cryptography 51.0.1 cannot import its native `exceptions` module. Reinstalling with CI's pinned uv 0.13.3 reproduces this. The installed native extension has an abi3t filename on regular CPython 3.15.0b4. No wheel-tag or ABI guard was bypassed. The candidate dependency patch is retained in private session evidence, not shipped as an unqualified runtime fix. The original runtime upgrade remains blocked; Python 3.12 hosted checks cannot establish 3.15 compatibility.
