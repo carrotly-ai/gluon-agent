@@ -33,3 +33,5 @@ Draft PR: https://github.com/carrotly-ai/gluon-agent/pull/190. The final graph p
 - [x] Merge current main without rewriting history; retain its newer certifi lock instead of the obsolete certifi update.
 - [x] Refresh Python 3.12/Trixie to live index digest 5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 (Python 3.12.16); preserve the author's GitHub CLI pin.
 - [ ] Qualify the refreshed container against the unchanged release gate; keep the PR a draft.
+
+- [x] Fresh build proved gh=2.102.1 is no longer available from the signed GitHub apt repository. Refresh the existing pin to 2.108.0, present in both live amd64 and arm64 package indexes; no runtime capability was removed.
