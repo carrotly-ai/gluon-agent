@@ -186,6 +186,9 @@ RUN . /tmp/version.env && \
     echo "GLUON_FULL_VERSION=${VITE_APP_FULL_VERSION}" >> /etc/environment && \
     echo "GLUON_BUILD_TIME=${VITE_APP_BUILD_TIME}" >> /etc/environment
 
+# Apply signed distro security updates inherited from the pinned base image.
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+
 # Final setup — entrypoint runs as root to adjust UID/GID, then drops to gluon via gosu
 USER root
 ENV HOME=/home/gluon

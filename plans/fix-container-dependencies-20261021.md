@@ -35,3 +35,6 @@ Draft PR: https://github.com/carrotly-ai/gluon-agent/pull/190. The final graph p
 - [ ] Qualify the refreshed container against the unchanged release gate; keep the PR a draft.
 
 - [x] Fresh build proved gh=2.102.1 is no longer available from the signed GitHub apt repository. Refresh the existing pin to 2.108.0, present in both live amd64 and arm64 package indexes; no runtime capability was removed.
+
+- [x] Refreshed amd64 image builds; full Trivy 0.76.0 report has 5 critical and 221 high findings. Eight OS findings have fixed versions; add signed apt upgrades for inherited base packages, preserving all capabilities and scan coverage.
+- [?] Full release qualification remains blocked by 195 OS findings without a FixedVersion, npm 11.21.3's bundled tar findings (already latest npm 11), and pip 26.3.1's vendored setuptools finding. Do not publish or claim arm64 qualification.
