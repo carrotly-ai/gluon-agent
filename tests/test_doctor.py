@@ -282,6 +282,10 @@ class TestCheckLlmProviderConfig:
 
 
 class TestRunDiagnostics:
+    @pytest.fixture(autouse=True)
+    def empty_claude_session_inventory(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr("claude_agent_sdk.list_sessions", lambda **_: [])
+
     def test_returns_all_checks(self, store: GluonStore, tmp_path: Path):
         results = run_diagnostics(store, tmp_path / "logs")
         # 7 pre-existing + check_claude_session_disk_usage (C5) + check_llm_provider_config
