@@ -14,7 +14,7 @@ const env = {
 	CI: "1",
 	VERCEL_TELEMETRY_DISABLED: "1",
 	NO_UPDATE_NOTIFIER: "1",
-	// The Node CLI is the supported default; the native CLI is upstream opt-in.
+	// Verify the bundled JavaScript builders with no network access.
 	VERCEL_CLI_USE_NATIVE_BINARY: "0",
 };
 const versions = {};
@@ -48,6 +48,17 @@ for (const command of [
 ]) {
 	versions[command] = run(command, ["--version"]);
 }
+// Exercise npm's template loader and archive streams without a registry.
+const project = fs.mkdtempSync(path.join(os.tmpdir(), "gluon-npm-"));
+const npm = (...args) => run("npm", ["--offline", ...args], { cwd: project });
+npm("init", "-y");
+const archive = npm("pack", "--silent");
+npm("install", "--ignore-scripts", `./${archive}`);
+npm("ci", "--ignore-scripts");
+const manifest = JSON.parse(fs.readFileSync(path.join(project, "package.json")));
+const installed = path.join(project, "node_modules", manifest.name, "package.json");
+assert.equal(JSON.parse(fs.readFileSync(installed)).name, manifest.name);
+
 assert.equal(
 	fs.realpathSync("/usr/bin/vercel"),
 	fs.realpathSync("/usr/bin/vc"),
