@@ -20,7 +20,7 @@ Create a new empty directory for the build context and export only these tracked
 paths from the commit being tested:
 
 ```sh
-git archive HEAD Dockerfile .dockerignore pyproject.toml uv.lock README.md LICENSE src web-ui tooling/vercel docker-entrypoint.sh | tar -x -C "$GLUON_SMOKE_CONTEXT"
+git archive HEAD Dockerfile .dockerignore pyproject.toml uv.lock README.md LICENSE src web-ui tooling/vercel tooling/npm docker-entrypoint.sh | tar -x -C "$GLUON_SMOKE_CONTEXT"
 ```
 
 Set `GLUON_SMOKE_CONTEXT` to that absolute directory and `GLUON_SMOKE_IMAGE` to a

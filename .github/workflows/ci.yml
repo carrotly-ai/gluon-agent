@@ -80,6 +80,45 @@ jobs:
         npm ci --ignore-scripts
         npm audit --package-lock-only
         bun audit
+  container:
+    name: Container (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    env:
+      GLUON_SMOKE_IMAGE: gluon-smoke:${{ github.sha }}
+      GLUON_SMOKE_CONTEXT: ${{ github.workspace }}
+      GLUON_SMOKE_LIFESPAN: 'on'
+      COMPOSE_FILE: tests/container/compose.yml
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - name: Build and start the isolated image
+      run: |
+        GLUON_SMOKE_VERSION=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+        export GLUON_SMOKE_VERSION
+        export GLUON_SMOKE_FULL_VERSION="$GITHUB_SHA"
+        docker compose --env-file /dev/null up --build --wait --wait-timeout 90
+    - name: Check the application and developer tools offline
+      run: |
+        docker compose --env-file /dev/null exec -T --user gluon app python < tests/container/smoke.py
+        docker compose --env-file /dev/null exec -T --user gluon app node --input-type=module < tests/container/tooling.mjs
+        docker compose --env-file /dev/null exec -T --user gluon app uv pip check
+    - name: Check the release vulnerability threshold
+      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      with:
+        version: v0.76.0
+        image-ref: ${{ env.GLUON_SMOKE_IMAGE }}
+        scanners: vuln
+        vuln-type: os,library
+        ignore-unfixed: false
+        severity: HIGH,CRITICAL
+        exit-code: '1'
+        timeout: 10m
   status:
     name: pr-check
     needs:

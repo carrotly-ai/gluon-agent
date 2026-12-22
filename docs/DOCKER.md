@@ -54,6 +54,12 @@ gluon-docker web
 
 ## Architecture
 
+The image runs Python 3.12 on Alpine Linux (musl). Use musl-compatible binaries
+and wheels for extensions. Use `uv pip` for Python package management in a
+virtual environment. The system pip installation is removed during the build.
+The image includes the musl Claude CLI and the JavaScript Vercel CLI with
+locked builders for offline builds.
+
 ```mermaid
 graph TB
     Host["Host Machine<br/>$HOME/.claude<br/>$HOME/workspaces<br/>$HOME/.aws"]
@@ -800,11 +806,11 @@ Resources > Memory: 2-4 GB
 
 ### Multi-stage Build
 
-The provided `Dockerfile` uses multi-stage builds to keep image size small (~800MB for slim image).
+The web stage runs on the build host. Only its compiled assets and version metadata enter the runtime image.
 
 ## Advanced: Custom Dockerfile
 
-To use Ubuntu base instead of Python slim:
+To use an Ubuntu base instead of Alpine Linux:
 
 ```dockerfile
 FROM ubuntu:24.04

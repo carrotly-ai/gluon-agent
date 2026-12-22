@@ -2,7 +2,7 @@
 # Multi-stage build: Stage 1 builds web-ui, Stage 2 sets up Python runtime
 
 # ========== Stage 1: Build web-ui ==========
-FROM oven/bun:1 AS web-builder
+FROM --platform=$BUILDPLATFORM oven/bun:1 AS web-builder
 
 WORKDIR /app
 
@@ -34,76 +34,55 @@ RUN set -a && . /tmp/version.env && set +a && cd web-ui && bun run build
 RUN cp /tmp/version.env /app/version.env
 
 # ========== Stage 2: Python runtime ==========
-FROM python:3.12-slim-trixie@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1
+FROM oven/bun:1-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS bun-runtime
+FROM node:24-alpine3.25@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS node-runtime
 
-# Layer 1: System dependencies (rarely change - cached for weeks)
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates \
-    git \
-    curl \
+FROM python:3.12-alpine3.25@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc
+
+RUN apk upgrade --no-cache && apk add --no-cache \
     bash \
-    build-essential \
-    gnupg \
-    libzstd1 \
-    unzip \
-    openssh-client \
     bubblewrap \
-    sqlite3 \
-    redis-server \
-    && rm -rf /var/lib/apt/lists/*
-
-# Layer 1b: gosu for dropping root privileges in entrypoint
-# Allows PUID/PGID pattern — container starts as root, adjusts UID/GID, then drops to gluon user
-RUN apt-get update && apt-get install -y --no-install-recommends gosu \
-    && rm -rf /var/lib/apt/lists/* \
-    && gosu nobody true
-
-# Layer 2: GitHub CLI (rarely changes)
-RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg \
-    && chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg \
-    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | tee /etc/apt/sources.list.d/github-cli.list > /dev/null \
-    && apt-get update \
-    && apt-get install -y gh \
-    && rm -rf /var/lib/apt/lists/*
-
-# Layer 3: Node.js v24 LTS (rarely changes)
-RUN curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
-    && apt-get install -y nodejs \
-    && rm -rf /var/lib/apt/lists/*
-
-# Layer 4: Bun JavaScript runtime (rarely changes)
-RUN curl -fsSL https://bun.sh/install | bash \
-    && mv /root/.bun /opt/bun \
-    && ln -s /opt/bun/bin/bun /usr/local/bin/bun \
-    && ln -s /usr/local/bin/bun /usr/local/bin/bunx
-
-# Layer 5: Claude Code CLI — no longer needed as a standalone install.
-# The claude-agent-sdk bundles its own CLI binary and uses it by default.
-# RUN curl -fsSL https://claude.ai/install.sh | bash \
-#     && cp -L /root/.local/bin/claude /usr/local/bin/claude \
-#     && chmod 755 /usr/local/bin/claude
-
-# Layer 5b: Chromium browser + fonts for agent-browser/Playwright
-# Chrome for Testing has no Linux ARM64 builds, so install system Chromium instead.
-RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-base \
+    ca-certificates \
     chromium \
-    fonts-liberation \
-    fonts-noto-color-emoji \
-    fonts-noto-cjk \
-    fonts-dejavu-core \
-    fonts-freefont-ttf \
+    curl \
+    font-dejavu \
+    font-freefont \
+    font-liberation \
+    font-noto-cjk \
+    font-noto-emoji \
     fontconfig \
-    && fc-cache -fv \
-    && rm -rf /var/lib/apt/lists/*
+    github-cli \
+    git \
+    gnupg \
+    gosu \
+    openssh-client \
+    redis \
+    ripgrep \
+    shadow \
+    sqlite \
+    unzip \
+    zstd-libs \
+    && gosu nobody true \
+    && fc-cache -f
 
-# Layer 5c: agent-browser CLI (global install only)
-# Browser binaries downloaded later as gluon user
-RUN npm install -g agent-browser
+COPY --from=bun-runtime /usr/local/bin/bun /usr/local/bin/bun
+COPY --from=node-runtime /usr/local/bin/node /usr/local/bin/node
+COPY --from=node-runtime /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+RUN ln -s bun /usr/local/bin/bunx && \
+    ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
+    ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx && \
+    npm install -g npm@11.21.3 && \
+    npm install -g agent-browser@0.45.1 @biomejs/biome@2.6.11 @anthropic-ai/claude-code@2.1.353
 
-# Layer 5d: Vercel CLI is installed from its scoped lock after npm below.
+# Replace npm's bundled tar before installing locked tooling.
+RUN npm install --prefix /opt/npm-tar --ignore-scripts tar@8.1.12 && \
+    rm -rf /usr/local/lib/node_modules/npm/node_modules/tar && \
+    ln -s /opt/npm-tar/adapter.cjs /usr/local/lib/node_modules/npm/node_modules/tar.js
+COPY tooling/npm/tar.cjs /opt/npm-tar/adapter.cjs
 
-# Layer 5e: Biome linter/formatter (global fallback for bind-mounted node_modules)
-RUN npm install -g @biomejs/biome
+# The SDK's Linux wheels are glibc-only. Use the musl CLI installed above.
+ENV USE_BUILTIN_RIPGREP=0
 
 # Layer 6: Create non-root user and directories (rarely changes)
 RUN groupadd -g 1000 gluon && \
@@ -124,20 +103,31 @@ RUN groupadd -g 1000 gluon && \
 # Layer 6b: Point agent-browser at system Chromium (no download needed on ARM64)
 ENV AGENT_BROWSER_EXECUTABLE_PATH=/usr/bin/chromium
 
-WORKDIR /app
+# Use uv pip for runtime installs. System pip vendors setuptools 70.3.0.
+RUN python -m pip install --no-cache-dir --upgrade setuptools wheel && \
+    python -m pip uninstall -y pip
 
-# Layer 7: Python tooling (rarely changes)
-RUN pip install --no-cache-dir --upgrade pip setuptools wheel
-
-# Layer 7b: Patch vulnerable dependencies bundled with Node 24's npm (same major)
-RUN npm install -g npm@11.21.3
+# Use a fixed template interface for npm init until npm replaces promzard.
+RUN rm -rf /usr/local/lib/node_modules/npm/node_modules/promzard
+COPY tooling/npm/init-template.cjs /usr/local/lib/node_modules/npm/node_modules/promzard.js
 
 # Keep Vercel's reviewed transitive patches isolated from other global tools.
 # Preserve both CLI aliases and all builders/platform optional dependencies.
 COPY tooling/vercel/package.json tooling/vercel/package-lock.json /opt/gluon-vercel/
-RUN npm ci --prefix /opt/gluon-vercel --include=optional --registry=https://registry.npmjs.org/ --userconfig=/dev/null --cache=/tmp/gluon-vercel-npm-cache && \
+# Vercel 69 selects native binaries on Linux and downloads builders at run
+# time. Install its JS CLI from the same lock to use the audited builders offline.
+WORKDIR /opt/gluon-vercel
+RUN node -e "const lock = require('./package-lock.json'); \
+    lock.packages['node_modules/@vercel/cli-support'].os.push('linux'); \
+    require('node:fs').writeFileSync('package-lock.json', JSON.stringify(lock))" && \
+    npm ci --include=optional --registry=https://registry.npmjs.org/ --userconfig=/dev/null --cache=/tmp/gluon-vercel-npm-cache && \
+    rm -rf /tmp/gluon-vercel-npm-cache && \
+    test -f node_modules/@vercel/cli-support/dist/vc.js && \
+    printf '%s\n' '#!/usr/bin/env node' 'import "@vercel/cli-support/dist/vc.js"' > node_modules/vercel/dist/vc.js && \
     ln -s /opt/gluon-vercel/node_modules/.bin/vercel /usr/bin/vercel && \
     ln -s /opt/gluon-vercel/node_modules/.bin/vc /usr/bin/vc
+
+WORKDIR /app
 
 # Layer 7c: Use the same pinned dependency installer as CI
 COPY --from=ghcr.io/astral-sh/uv:0.13.3 /uv /uvx /usr/local/bin/
@@ -164,15 +154,6 @@ RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 # Layer 11: Re-install in editable mode (fast - deps already cached)
 USER gluon
 RUN uv sync --locked --extra all --no-dev --no-cache
-
-# Layer 11b: Symlink bundled Claude CLI onto PATH
-# claude-agent-sdk bundles its own CLI binary but doesn't add it to PATH
-USER root
-RUN CLAUDE_BIN=$(find /home/gluon -path "*/claude_agent_sdk/_bundled/claude" -type f 2>/dev/null | head -1) && \
-    if [ -n "$CLAUDE_BIN" ]; then \
-        ln -sf "$CLAUDE_BIN" /usr/local/bin/claude && \
-        chmod 755 /usr/local/bin/claude; \
-    fi
 
 # Layer 12: Copy built web-ui LAST (changes most frequently with frontend work)
 # Using --link to avoid invalidating subsequent layers
